@@ -1,0 +1,380 @@
+.nf-wrap.nf-framework-native {
+  --nf-accent: #44484d;
+  --nf-hover: #dd222c;
+  --nf-line: #dce2e6;
+  --nf-muted: #626b73;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+}
+.nf-wrap.nf-framework-native [hidden] {
+  display: none !important;
+}
+.nf-framework-native .nf-form {
+  margin: 0;
+}
+.nf-framework-native .nf-page {
+  border: 0;
+  padding: 0;
+  margin: 0 0 22px;
+  min-width: 0;
+}
+.nf-framework-native .nf-page-title {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: 1.25;
+  float: none;
+  padding: 0;
+  margin: 0 0 13px;
+  max-width: 100%;
+  color: inherit;
+}
+.nf-framework-native .nf-page-description {
+  margin: 0 0 24px;
+  color: var(--nf-muted);
+}
+.nf-framework-native .nf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 22px;
+}
+.nf-framework-native .nf-field {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.nf-framework-native .nf-width-half {
+  grid-column: auto;
+}
+.nf-framework-native .nf-field label,
+.nf-framework-native .nf-choices > legend {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.5;
+  display: block;
+  margin: 0 0 9px;
+}
+.nf-framework-native .nf-optional {
+  font-weight: 400;
+  color: var(--nf-muted);
+  font-size: 14px;
+}
+.nf-framework-native .nf-required {
+  color: #a72031;
+}
+.nf-framework-native .nf-field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.nf-framework-native .nf-field select,
+.nf-framework-native .nf-field textarea {
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  color: inherit;
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid #aebac2;
+  border-radius: 10px;
+  background: #fff;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.nf-framework-native .nf-field textarea {
+  resize: vertical;
+}
+.nf-framework-native .nf-field select[multiple] {
+  min-height: 125px;
+}
+.nf-framework-native .nf-field input:focus,
+.nf-framework-native .nf-field select:focus,
+.nf-framework-native .nf-field textarea:focus {
+  outline: 2px solid #207aab;
+  outline-offset: 3px;
+}
+.nf-framework-native .nf-field input[readonly] {
+  background: #f2f5f6;
+}
+.nf-framework-native .nf-field input[aria-invalid="true"],
+.nf-framework-native .nf-field select[aria-invalid="true"],
+.nf-framework-native .nf-field textarea[aria-invalid="true"] {
+  border-color: #b42032;
+}
+.nf-framework-native .nf-help,
+.nf-framework-native .nf-file-hint {
+  display: block;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--nf-muted);
+  margin-top: 7px;
+}
+.nf-framework-native .nf-help:empty,
+.nf-framework-native .nf-field-error:empty {
+  display: none;
+}
+.nf-framework-native .nf-field-error {
+  display: block;
+  color: #aa2033;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 6px;
+}
+.nf-framework-native .nf-choices {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.nf-framework-native .nf-choice-list {
+  display: grid;
+  gap: 11px;
+}
+.nf-framework-native .nf-field .nf-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-weight: 400;
+  line-height: 1.6;
+  margin: 0;
+  cursor: pointer;
+}
+.nf-framework-native .nf-choice input {
+  width: 19px;
+  height: 19px;
+  margin: 4px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--nf-accent);
+}
+.nf-framework-native .nf-consent span {
+  font-size: 15px;
+}
+.nf-framework-native .nf-rating {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nf-framework-native .nf-rating .nf-choice {
+  padding: 10px 14px;
+  border: 1px solid #aebac2;
+  border-radius: 10px;
+  min-width: 48px;
+}
+.nf-framework-native .nf-rating .nf-choice:has(:checked) {
+  background: #e9f3f9;
+  border-color: #2376a1;
+}
+.nf-framework-native .nf-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 28px;
+}
+.nf-framework-native .nf-button,
+.nf-framework-native .nf-back,
+.nf-framework-native .nf-add-row,
+.nf-framework-native .nf-remove-row {
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.5;
+  cursor: pointer;
+  padding: 13px 22px;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+.nf-framework-native .nf-button {
+  background: var(--nf-accent);
+  color: #fff;
+  transition: background 0.18s;
+}
+.nf-framework-native .nf-button:hover {
+  background: var(--nf-hover);
+}
+.nf-framework-native .nf-button:focus-visible,
+.nf-framework-native .nf-back:focus-visible,
+.nf-framework-native .nf-add-row:focus-visible,
+.nf-framework-native .nf-remove-row:focus-visible {
+  outline: 2px solid #207aab;
+  outline-offset: 3px;
+}
+.nf-framework-native .nf-back,
+.nf-framework-native .nf-add-row,
+.nf-framework-native .nf-remove-row {
+  background: #f2f5f6;
+  color: #38434c;
+  border-color: #d7e0e5;
+}
+.nf-framework-native .nf-back:hover,
+.nf-framework-native .nf-add-row:hover,
+.nf-framework-native .nf-remove-row:hover {
+  background: #e4edf2;
+}
+.nf-framework-native .nf-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.nf-framework-native .nf-status {
+  font-size: 14px;
+  color: var(--nf-muted);
+}
+.nf-framework-native .nf-errors {
+  padding: 16px 20px;
+  background: #fff2f2;
+  border: 1px solid #dc9ea6;
+  border-radius: 10px;
+  color: #892134;
+  margin: 0 0 24px;
+  font-size: 16px;
+}
+.nf-framework-native .nf-errors ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.nf-framework-native .nf-errors a {
+  color: inherit;
+  text-decoration: underline;
+}
+.nf-framework-native .nf-success {
+  padding: 28px;
+  border: 1px solid #bad4cc;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #f0f8f4, #f4f8fc);
+}
+.nf-framework-native .nf-success h2 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  line-height: 1.25;
+}
+.nf-framework-native .nf-success p {
+  margin: 0;
+}
+.nf-framework-native .nf-progress {
+  margin: 0 0 30px;
+}
+.nf-framework-native .nf-progress p {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.nf-framework-native .nf-progress p span {
+  color: var(--nf-muted);
+  white-space: nowrap;
+}
+.nf-framework-native .nf-progress-track {
+  height: 6px;
+  background: #e4ebef;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.nf-framework-native .nf-progress-track span {
+  display: block;
+  height: 100%;
+  background: #349bc7;
+  width: 0;
+  transition: width 0.2s;
+}
+.nf-framework-native .nf-trap {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nf-framework-native .nf-spam-note {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--nf-muted);
+  margin: 20px 0 0;
+}
+.nf-framework-native .nf-field-heading h3 {
+  font-size: 24px;
+  margin: 6px 0 0;
+}
+.nf-framework-native .nf-field-paragraph p {
+  margin: 0;
+}
+.nf-framework-native .nf-field-divider hr {
+  border: 0;
+  border-top: 1px solid var(--nf-line);
+  margin: 6px 0;
+}
+.nf-framework-native .nf-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--nf-accent);
+  min-height: 40px;
+}
+.nf-framework-native .nf-range-value {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+.nf-framework-native .nf-repeater-row {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--nf-line);
+  border-radius: 12px;
+  background: #f8fafb;
+  margin-bottom: 12px;
+}
+.nf-framework-native .nf-repeater-row .nf-repeater-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+.nf-framework-native .nf-repeater-row label {
+  font-size: 14px;
+}
+.nf-framework-native .nf-remove-row {
+  font-size: 13px;
+  padding: 5px 10px;
+  min-height: 36px;
+  justify-self: start;
+}
+.nf-framework-native .nf-add-row {
+  font-size: 14px;
+  padding: 8px 15px;
+  min-height: 42px;
+}
+.nf-framework-native .nf-compact .nf-grid {
+  gap: 16px;
+}
+.nf-framework-native .nf-compact .nf-field input:not([type="checkbox"]):not([type="radio"]),
+.nf-framework-native .nf-compact .nf-field select {
+  min-height: 44px;
+  padding: 9px 12px;
+}
+@media (max-width: 600px) {
+  .nf-framework-native .nf-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .nf-framework-native .nf-width-half {
+    grid-column: 1/-1;
+  }
+  .nf-framework-native .nf-actions .nf-button {
+    flex: 1;
+  }
+  .nf-framework-native .nf-page-title {
+    font-size: 23px;
+  }
+  .nf-framework-native .nf-progress p {
+    font-size: 14px;
+  }
+  .nf-framework-native .nf-repeater-cells {
+    grid-template-columns: 1fr !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-wrap.nf-framework-native * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

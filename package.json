@@ -1,0 +1,15 @@
+{
+  "name": "feather-forms",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Build tools for Feather Forms by NOESIS; not needed at runtime.",
+  "license": "GPL-2.0-or-later",
+  "author": "Govind Prajapati <info@noesis.in>",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "csso": "5.0.5",
+    "terser": "5.46.0"
+  }
+}
