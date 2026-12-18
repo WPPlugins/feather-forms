@@ -618,7 +618,7 @@ function send_email_payload(array $payload): bool
     };
     add_action("phpmailer_init", $alt, 1000);
     try {
-        return wp_mail(
+        return feather_mail(
             $payload["to"],
             $payload["subject"],
             $payload["body"],

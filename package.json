@@ -1,6 +1,6 @@
 {
   "name": "feather-forms",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Build tools for Feather Forms by NOESIS; not needed at runtime.",
   "license": "GPL-2.0-or-later",

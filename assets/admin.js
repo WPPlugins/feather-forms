@@ -3,8 +3,21 @@
   const { createElement: h, useState, useEffect, useRef } = wp.element,
     C = window.NF_ADMIN,
     root = document.getElementById("noesis-forms-admin");
-  const clone = (o) => JSON.parse(JSON.stringify(o)),
-    uid = (p) => p + "_" + crypto.randomUUID().replaceAll("-", "").slice(0, 10),
+  const randomToken = () => {
+      if (typeof crypto !== "undefined") {
+        if (typeof crypto.randomUUID === "function") {
+          return crypto.randomUUID().replaceAll("-", "");
+        }
+        if (typeof crypto.getRandomValues === "function") {
+          const bytes = new Uint8Array(10);
+          crypto.getRandomValues(bytes);
+          return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+        }
+      }
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
+    },
+    clone = (o) => JSON.parse(JSON.stringify(o)),
+    uid = (p) => p + "_" + randomToken().slice(0, 10),
     cls = (...a) => a.filter(Boolean).join(" ");
   async function api(path, method = "GET", body) {
     const response = await fetch(C.root + path, {
@@ -105,6 +118,344 @@
         onChange: (e) => onChange(e.target.checked),
       }),
       h("span", null, h("strong", null, label), help && h("small", null, help)),
+    );
+  }
+  function MigrationCenter({ onError, onComplete }) {
+    const [sources, setSources] = useState([]),
+      [source, setSource] = useState(""),
+      [formId, setFormId] = useState(""),
+      [preview, setPreview] = useState(null),
+      [mapping, setMapping] = useState({}),
+      [store, setStore] = useState(""),
+      [includeEntries, setIncludeEntries] = useState(true),
+      [loading, setLoading] = useState(true),
+      [running, setRunning] = useState(false),
+      [progress, setProgress] = useState(null),
+      [result, setResult] = useState(null);
+    const selectedSource = sources.find((item) => item.key === source),
+      selectedForm = selectedSource?.forms.find(
+        (item) => String(item.id) === String(formId),
+      );
+    useEffect(() => {
+      api("migration/sources")
+        .then((data) => {
+          setSources(data);
+          if (data[0]) {
+            setSource(data[0].key);
+            setFormId(String(data[0].forms[0]?.id || ""));
+          }
+        })
+        .catch((e) => onError(e.message))
+        .finally(() => setLoading(false));
+    }, []);
+    useEffect(() => {
+      if (!source || !formId) {
+        setPreview(null);
+        return;
+      }
+      let current = true;
+      setLoading(true);
+      setResult(null);
+      api(
+        `migration/preview?source=${encodeURIComponent(source)}&form_id=${encodeURIComponent(formId)}`,
+      )
+        .then((data) => {
+          if (!current) return;
+          setPreview(data);
+          setMapping(data.mapping || {});
+          setStore(data.stores?.[0]?.key || "");
+          setIncludeEntries(!!data.entry_count);
+        })
+        .catch((e) => current && onError(e.message))
+        .finally(() => current && setLoading(false));
+      return () => {
+        current = false;
+      };
+    }, [source, formId]);
+    const chooseSource = (value) => {
+      setSource(value);
+      const found = sources.find((item) => item.key === value);
+      setFormId(String(found?.forms[0]?.id || ""));
+    };
+    const setMap = (key, name, value) =>
+      setMapping((old) => ({
+        ...old,
+        [key]: { ...old[key], [name]: value },
+      }));
+    async function start() {
+      if (!preview || running) return;
+      setRunning(true);
+      setResult(null);
+      onError("");
+      let cursor = 0,
+        totals = { imported: 0, skipped: 0, failed: 0 },
+        response;
+      try {
+        do {
+          response = await api("migration/import", "POST", {
+            source,
+            form_id: formId,
+            mapping,
+            store,
+            include_entries: includeEntries,
+            cursor,
+          });
+          Object.keys(totals).forEach(
+            (key) => (totals[key] += Number(response.stats?.[key]) || 0),
+          );
+          cursor = response.cursor;
+          setProgress({ current: cursor, total: response.total });
+        } while (response.has_more);
+        setResult({ ...response, stats: totals });
+        onComplete();
+      } catch (e) {
+        onError(e.message);
+      } finally {
+        setRunning(false);
+      }
+    }
+    if (loading && !sources.length)
+      return h("main", { className: "nf-a-main" }, h("div", { className: "nf-a-loading" }, "Looking for forms…"));
+    return h(
+      "main",
+      { className: "nf-a-main nf-a-migration" },
+      h(
+        "div",
+        { className: "nf-a-heading" },
+        h(
+          "div",
+          null,
+          h("p", { className: "nf-a-eyebrow" }, "IMPORT & MIGRATE"),
+          h("h1", null, "Bring your forms and enquiries with you."),
+          h(
+            "p",
+            null,
+            "Choose an existing form, review how its fields will map, then import it without changing the original plugin or its records.",
+          ),
+        ),
+      ),
+      !sources.length
+        ? h(
+            "section",
+            { className: "nf-a-empty" },
+            h("h2", null, "No supported form plugin was found."),
+            h(
+              "p",
+              null,
+              "Install or activate Contact Form 7, Gravity Forms, WPForms or Fluent Forms, then return here. Feather Forms also supports additional adapters registered by developers.",
+            ),
+          )
+        : h(
+            "div",
+            { className: "nf-a-migrate-layout" },
+            h(
+              "section",
+              { className: "nf-a-panel nf-a-migrate-source" },
+              h("h2", null, "1. Choose the source"),
+              h(Input, {
+                label: "Form plugin",
+                value: source,
+                onChange: chooseSource,
+                options: sources.map((item) => ({ value: item.key, label: item.label })),
+              }),
+              h(Input, {
+                label: "Existing form",
+                value: formId,
+                onChange: setFormId,
+                options: (selectedSource?.forms || []).map((item) => ({
+                  value: String(item.id),
+                  label:
+                    item.name +
+                    (item.imported_form_id ? " — already linked" : ""),
+                })),
+              }),
+              selectedForm?.imported_form_id
+                ? h(
+                    "div",
+                    { className: "nf-a-callout nf-a-callout-blue" },
+                    h("strong", null, "Previously imported"),
+                    h(
+                      "p",
+                      null,
+                      "The existing Feather Form will be reused. Only enquiries not imported before will be added.",
+                    ),
+                  )
+                : null,
+              preview &&
+                h(
+                  "div",
+                  { className: "nf-a-migrate-summary" },
+                  h("strong", null, preview.fields.length),
+                  h("span", null, "fields found"),
+                  h("strong", null, preview.entry_count || 0),
+                  h("span", null, "enquiries available"),
+                ),
+              preview?.stores?.length
+                ? h(Input, {
+                    label: "Enquiries stored by",
+                    value: store,
+                    onChange: setStore,
+                    options: preview.stores.map((item) => ({
+                      value: item.key,
+                      label: `${item.label} — ${item.count} enquiries`,
+                    })),
+                    help:
+                      preview.stores.length > 1
+                        ? "Choose one store so the same submission is not copied twice."
+                        : "Historical enquiries remain in their original storage too.",
+                  })
+                : null,
+              preview &&
+                h(Toggle, {
+                  label: "Import existing enquiries",
+                  value: includeEntries,
+                  onChange: setIncludeEntries,
+                  help: preview.entry_count
+                    ? "Original dates and available read, spam and starred states are retained."
+                    : "No supported enquiry database was found for this form.",
+                }),
+            ),
+            h(
+              "section",
+              { className: "nf-a-panel nf-a-migrate-map" },
+              h("h2", null, "2. Review field mapping"),
+              h(
+                "p",
+                { className: "nf-a-muted" },
+                selectedForm?.imported_form_id
+                  ? "The saved mapping for this form will be reused."
+                  : "Change a label or destination type before importing. Fields can be left out.",
+              ),
+              loading
+                ? h("div", { className: "nf-a-loading" }, "Reading the source form…")
+                : preview &&
+                  h(
+                    "div",
+                    { className: "nf-a-map-table", role: "table", "aria-label": "Field mapping" },
+                    h(
+                      "div",
+                      { className: "nf-a-map-row nf-a-map-head", role: "row" },
+                      h("span", { role: "columnheader" }, "Import"),
+                      h("span", { role: "columnheader" }, "Source field"),
+                      h("span", { role: "columnheader" }, "Feather field"),
+                      h("span", { role: "columnheader" }, "Type"),
+                    ),
+                    preview.fields.map((field) => {
+                      const value = mapping[field.source_key] || {};
+                      return h(
+                        "div",
+                        { className: "nf-a-map-row", role: "row", key: field.source_key },
+                        h(
+                          "span",
+                          { role: "cell" },
+                          h("input", {
+                            type: "checkbox",
+                            checked: value.include !== false,
+                            disabled: !!selectedForm?.imported_form_id,
+                            "aria-label": "Import " + field.label,
+                            onChange: (e) => setMap(field.source_key, "include", e.target.checked),
+                          }),
+                        ),
+                        h(
+                          "span",
+                          { role: "cell" },
+                          h("strong", null, field.label),
+                          h("small", null, field.source_type + " · " + field.source_key),
+                          field.warning && h("em", null, field.warning),
+                        ),
+                        h(
+                          "span",
+                          { role: "cell" },
+                          h("input", {
+                            value: value.label || "",
+                            disabled: !!selectedForm?.imported_form_id,
+                            "aria-label": "Destination label for " + field.label,
+                            onChange: (e) => setMap(field.source_key, "label", e.target.value),
+                          }),
+                        ),
+                        h(
+                          "span",
+                          { role: "cell" },
+                          h(
+                            "select",
+                            {
+                              value: value.type || field.type,
+                              disabled: !!selectedForm?.imported_form_id,
+                              "aria-label": "Destination type for " + field.label,
+                              onChange: (e) => setMap(field.source_key, "type", e.target.value),
+                            },
+                            Object.entries(C.types).map(([key, label]) =>
+                              h("option", { key, value: key }, label),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+            ),
+            h(
+              "section",
+              { className: "nf-a-panel nf-a-migrate-run" },
+              h("h2", null, "3. Import"),
+              h(
+                "p",
+                null,
+                "The imported form starts as a draft. Historical enquiries do not send notifications, CRM updates or conversion events.",
+              ),
+              preview?.warnings?.map((warning, index) =>
+                h("div", { className: "nf-a-callout", key: index }, warning),
+              ),
+              running &&
+                h(
+                  "div",
+                  { className: "nf-a-import-progress", role: "status" },
+                  h("strong", null, "Importing…"),
+                  h(
+                    "span",
+                    null,
+                    progress?.total
+                      ? `${Math.min(progress.current, progress.total)} of ${progress.total} enquiries checked`
+                      : "Creating the form",
+                  ),
+                  h("progress", {
+                    max: progress?.total || 1,
+                    value: Math.min(progress?.current || 0, progress?.total || 1),
+                  }),
+                ),
+              result &&
+                h(
+                  "div",
+                  { className: "nf-a-import-result", role: "status" },
+                  h("h3", null, "Import complete"),
+                  h("p", null, h("strong", null, result.form_name), " is ready as a draft."),
+                  h(
+                    "ul",
+                    null,
+                    h("li", null, `${result.stats.imported} enquiries imported`),
+                    h("li", null, `${result.stats.skipped} existing enquiries skipped`),
+                    result.stats.failed
+                      ? h("li", null, `${result.stats.failed} enquiries need review`)
+                      : null,
+                  ),
+                  h("a", { className: "nf-a-button nf-a-primary", href: result.edit_url }, "Open imported form"),
+                ),
+              h(
+                Button,
+                {
+                  primary: true,
+                  disabled: !preview || running,
+                  onClick: start,
+                },
+                running
+                  ? "Importing…"
+                  : selectedForm?.imported_form_id
+                    ? "Import missing enquiries"
+                    : includeEntries && preview?.entry_count
+                      ? "Import form & enquiries"
+                      : "Import form",
+              ),
+            ),
+          ),
     );
   }
   const Badge = ({ children, tone = "" }) =>
@@ -407,6 +758,15 @@
               },
               "Settings & API",
             ),
+          C.canManage &&
+            h(
+              "button",
+              {
+                className: cls(view === "migration" && "is-active"),
+                onClick: () => navigate("migration"),
+              },
+              "Import & migrate",
+            ),
         ),
         h(
           "span",
@@ -670,11 +1030,19 @@
                 initialEntry: C.entryId,
                 onError: setError,
               })
-            : h(GlobalSettings, {
-                forms,
-                onError: setError,
-                onSaved: () => setMessage("Settings saved."),
-              }),
+            : view === "migration"
+              ? h(MigrationCenter, {
+                  onError: setError,
+                  onComplete: () => {
+                    refresh();
+                    setMessage("Import complete. Your source records were left unchanged.");
+                  },
+                })
+              : h(GlobalSettings, {
+                  forms,
+                  onError: setError,
+                  onSaved: () => setMessage("Settings saved."),
+                }),
       templates &&
         h(
           "div",
@@ -3891,17 +4259,209 @@
       ),
     );
   }
+  function SmtpProfileCard({
+    title,
+    description,
+    profile,
+    update,
+    recipient,
+    setRecipient,
+    onTest,
+    testing,
+    testStatus,
+  }) {
+    const set = (key, value) => update({ ...profile, [key]: value });
+    return h(
+      "article",
+      { className: cls("nf-a-smtp-profile", profile.enabled && "is-active") },
+      h(
+        "div",
+        { className: "nf-a-smtp-profile-head" },
+        h(
+          "div",
+          null,
+          h("h3", null, title),
+          h("p", null, description),
+        ),
+        h(Toggle, {
+          label: profile.enabled ? "Enabled" : "Enable this profile",
+          value: profile.enabled,
+          onChange: (v) => set("enabled", v),
+        }),
+      ),
+      profile.enabled &&
+        h(
+          "div",
+          { className: "nf-a-smtp-fields" },
+          h(Input, {
+            label: "SMTP host",
+            value: profile.host,
+            placeholder: "smtp.example.com",
+            onChange: (v) => set("host", v),
+          }),
+          h(Input, {
+            label: "Port",
+            type: "number",
+            min: 1,
+            max: 65535,
+            value: profile.port,
+            onChange: (v) => set("port", Number(v)),
+          }),
+          h(Input, {
+            label: "Encryption",
+            value: profile.encryption,
+            options: [
+              { value: "tls", label: "TLS — usually port 587" },
+              { value: "ssl", label: "SSL — usually port 465" },
+              { value: "none", label: "None — only for a trusted local relay" },
+            ],
+            onChange: (v) =>
+              update({
+                ...profile,
+                encryption: v,
+                port:
+                  profile.port === 587 || profile.port === 465
+                    ? v === "ssl"
+                      ? 465
+                      : 587
+                    : profile.port,
+              }),
+          }),
+          h(Toggle, {
+            label: "Use SMTP authentication",
+            value: profile.authentication,
+            onChange: (v) => set("authentication", v),
+          }),
+          profile.authentication &&
+            h(Input, {
+              label: "Username",
+              value: profile.username,
+              autoComplete: "off",
+              onChange: (v) => set("username", v),
+            }),
+          profile.authentication &&
+            h(Input, {
+              label: profile.password_set
+                ? "Replace saved password"
+                : "Password",
+              type: "password",
+              value: profile.password || "",
+              autoComplete: "new-password",
+              onChange: (v) => set("password", v),
+              help: profile.password_set
+                ? "A password is stored. Leave this blank to keep it."
+                : "Stored privately in WordPress and never returned by the API.",
+            }),
+          profile.authentication &&
+            profile.password_set &&
+            h(Toggle, {
+              label: "Remove the saved password",
+              value: profile.clear_password || false,
+              onChange: (v) => set("clear_password", v),
+            }),
+          h(
+            "details",
+            { className: "nf-a-smtp-advanced" },
+            h("summary", null, "Sender and advanced settings"),
+            h(
+              "div",
+              { className: "nf-a-smtp-fields" },
+              h(Input, {
+                label: "From email",
+                type: "email",
+                value: profile.from_email,
+                placeholder: "forms@example.com",
+                onChange: (v) => set("from_email", v),
+              }),
+              h(Input, {
+                label: "From name",
+                value: profile.from_name,
+                placeholder: "Website team",
+                onChange: (v) => set("from_name", v),
+              }),
+              h(Toggle, {
+                label: "Force From email",
+                value: profile.force_from_email,
+                onChange: (v) => set("force_from_email", v),
+                help: "Use the address above instead of a form or plugin sender.",
+              }),
+              h(Toggle, {
+                label: "Force From name",
+                value: profile.force_from_name,
+                onChange: (v) => set("force_from_name", v),
+              }),
+              h(Toggle, {
+                label: "Set return path to the From email",
+                value: profile.return_path,
+                onChange: (v) => set("return_path", v),
+                help: "Delivery failure notices can return to this mailbox.",
+              }),
+              h(Toggle, {
+                label: "Automatic TLS negotiation",
+                value: profile.auto_tls,
+                onChange: (v) => set("auto_tls", v),
+              }),
+            ),
+          ),
+          h(
+            "div",
+            { className: "nf-a-smtp-test" },
+            h(Input, {
+              label: "Send a test to",
+              type: "email",
+              value: recipient,
+              onChange: setRecipient,
+            }),
+            h(
+              Button,
+              { onClick: onTest, disabled: testing },
+              testing ? "Saving and testing…" : "Save and send test",
+            ),
+            testStatus && h("p", { role: "status" }, testStatus),
+          ),
+        ),
+    );
+  }
   function GlobalSettings({ forms, onError, onSaved }) {
     const [data, setData] = useState(null),
-      [busy, setBusy] = useState(false);
+      [busy, setBusy] = useState(false),
+      [smtpRecipient, setSmtpRecipient] = useState(""),
+      [smtpTesting, setSmtpTesting] = useState(""),
+      [smtpStatus, setSmtpStatus] = useState({});
     useEffect(() => {
       api("settings")
-        .then(setData)
+        .then((settings) => {
+          setData(settings);
+          setSmtpRecipient(settings.recipient || "");
+        })
         .catch((e) => onError(e.message));
     }, []);
     if (!data)
       return h("div", { className: "nf-a-loading" }, "Loading settings…");
     const update = (k, v) => setData({ ...data, [k]: v });
+    const saveSettings = async () => {
+      const saved = await api("settings", "PUT", data);
+      setData(saved);
+      onSaved();
+      return saved;
+    };
+    const testSmtp = async (profile) => {
+      setSmtpTesting(profile);
+      setSmtpStatus({ ...smtpStatus, [profile]: "" });
+      onError("");
+      try {
+        await saveSettings();
+        const result = await api("settings/smtp-test", "POST", {
+          profile,
+          recipient: smtpRecipient,
+        });
+        setSmtpStatus({ ...smtpStatus, [profile]: result.message });
+      } catch (error) {
+        onError(error.message);
+      } finally {
+        setSmtpTesting("");
+      }
+    };
     return h(
       "main",
       { className: "nf-a-main nf-a-settings-main" },
@@ -3928,8 +4488,7 @@
             setBusy(true);
             onError("");
             try {
-              setData(await api("settings", "PUT", data));
-              onSaved();
+              await saveSettings();
             } catch (error) {
               onError(error.message);
             } finally {
@@ -3963,6 +4522,64 @@
             value: data.rate_limit,
             onChange: (v) => update("rate_limit", Number(v)),
           }),
+        ),
+        h(
+          "section",
+          { className: "nf-a-setting-card nf-a-smtp-settings" },
+          h("p", { className: "nf-a-eyebrow" }, "EMAIL DELIVERY"),
+          h("h2", null, "Choose how email leaves the website"),
+          h(
+            "p",
+            null,
+            "Use one server only for Feather Forms, another for the rest of WordPress, or let Feather Forms follow the website’s existing mail setup.",
+          ),
+          h(Input, {
+            label: "Send Feather Forms email using",
+            value: data.smtp_feather_mode,
+            options: [
+              {
+                value: "wordpress",
+                label: "WordPress default / another mail plugin",
+              },
+              { value: "form", label: "Feather Forms SMTP profile" },
+              { value: "site", label: "Website SMTP profile" },
+            ],
+            onChange: (v) => update("smtp_feather_mode", v),
+            help: "This applies to team notifications, visitor receipts and form email tests.",
+          }),
+          h(
+            "div",
+            { className: "nf-a-smtp-grid" },
+            h(SmtpProfileCard, {
+              title: "Feather Forms SMTP",
+              description:
+                "A private delivery route used only by Feather Forms when selected above.",
+              profile: data.smtp_form,
+              update: (v) => update("smtp_form", v),
+              recipient: smtpRecipient,
+              setRecipient: setSmtpRecipient,
+              onTest: () => testSmtp("form"),
+              testing: smtpTesting === "form",
+              testStatus: smtpStatus.form,
+            }),
+            h(SmtpProfileCard, {
+              title: "Website SMTP",
+              description:
+                "When enabled, ordinary WordPress email uses this route. Feather Forms may use it too.",
+              profile: data.smtp_site,
+              update: (v) => update("smtp_site", v),
+              recipient: smtpRecipient,
+              setRecipient: setSmtpRecipient,
+              onTest: () => testSmtp("site"),
+              testing: smtpTesting === "site",
+              testStatus: smtpStatus.site,
+            }),
+          ),
+          h(
+            "p",
+            { className: "nf-a-smtp-note" },
+            "Use a provider-authorised From address and configure SPF, DKIM and DMARC with that provider. A successful test confirms server acceptance, not inbox placement.",
+          ),
         ),
         h(
           "section",

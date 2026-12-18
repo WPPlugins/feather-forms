@@ -3,7 +3,7 @@
 **Author:** Govind Prajapati  
 **Company:** NOESIS Pixel Art Private Limited  
 **Contact:** [info@noesis.in](mailto:info@noesis.in)  
-**Version:** 1.2.0
+**Version:** 1.3.0
 
 A standalone WordPress plugin with a visual form builder and a private enquiry inbox. Requires WordPress 6.5+ and PHP 8.2+. No page builder or frontend JavaScript framework is required.
 
@@ -14,6 +14,14 @@ Open **Feather Forms → Form builder**. Choose a template or a blank form. Drag
 Insert the **Feather Forms** block in the native editor or use `[noesis_form id="123"]`. The existing Noesis contact block uses the form selected in **Settings & API**. Product-specific contact introductions remain editable under **Website editing → Form & demo content → Enquiry form**.
 
 Definitions, answers, labels, confirmations, recipients and appearance settings are stored in the database. New enquiries are never WordPress posts.
+
+## Import forms and enquiries
+
+Open **Feather Forms → Import & migrate** to discover forms from supported plugins. Review the automatic field mapping, choose the available enquiry store, then start the import once. Feather Forms creates an editable draft and imports historical enquiries in private batches. The browser continues the batches automatically and shows progress; no source records are changed or deleted.
+
+Built-in adapters cover Contact Form 7, Gravity Forms, WPForms and Fluent Forms. Contact Form 7 definitions are read from their form-tag configuration. Because Contact Form 7 does not natively record submissions, historical enquiries can be imported from Flamingo or the Contact Form CFDB7 database add-on when present. Gravity Forms and WPForms use their supported PHP APIs for forms and entries. WPForms Lite forms can be imported, but Lite does not provide a local historical-entry repository; importing WPForms enquiries therefore requires WPForms Pro with its entries available locally. Fluent Forms uses its documented form and submission tables. Unsupported source fields are converted to a safe text equivalent and clearly identified for review. Stored upload URLs are retained as text references; source files are not copied into Feather Forms' private BLOB storage automatically.
+
+Imports are idempotent. Re-running the same source form uses its previously created Feather Form and skips enquiry IDs already imported. Imported enquiries keep their original timestamps and read/spam/starred state where the source exposes it. They never trigger emails, webhooks, HubSpot sync or conversion events. Imported records are excluded from automatic retention, while normal privacy export and erasure continue to apply. Developers can add adapters with the `noesis_forms_migration_adapters` filter.
 
 ### Included controls and behaviour
 
@@ -60,7 +68,15 @@ New notifications are sent as multipart HTML/plain-text emails with inline email
 
 Configure team recipients, subject, conditional recipient routing and an optional visitor receipt. A valid field mapped to Contact email supplies Reply-To and the receipt address. Subjects/messages support the personalisation tokens described above. Routing uses the first exact answer match.
 
-Enquiries commit before notifications. Delivery jobs retry up to four times; a mail failure does not lose a lead. The inbox can resend the team notification. **Sent** means the mail server accepted the message, not proof that it reached the recipient's inbox. Configure authenticated SMTP at site level if the host requires it.
+Enquiries commit before notifications. Delivery jobs retry up to four times; a mail failure does not lose a lead. The inbox can resend the team notification. **Sent** means the mail server accepted the message, not proof that it reached the recipient's inbox.
+
+### SMTP delivery
+
+**Feather Forms → Settings & API → Email delivery** provides two independent SMTP profiles. **Feather Forms SMTP** can deliver only form notifications, visitor receipts and form test messages. **Website SMTP** can deliver ordinary WordPress mail globally. Feather Forms may use its private profile, share the website profile, or leave delivery to WordPress and another installed mail plugin. This supports two servers side by side without changing saved form definitions.
+
+Each profile supports host, port, TLS/SSL or an explicitly selected unencrypted local relay, automatic TLS negotiation, optional authentication, write-only password storage, sender name/address controls and return path. Common defaults select TLS on port 587; changing to SSL adjusts an untouched common port to 465. The advanced sender controls remain collapsed in the normal setup flow. A per-profile **Save and send test** action is limited to five tests per administrator per ten minutes. It reports server acceptance, not guaranteed inbox placement.
+
+Use provider-authorised From addresses and configure SPF, DKIM and DMARC with the mail provider. SMTP credentials are stored in the WordPress options table, excluded from the settings REST response and never included in form exports. Protect database backups. Disabling Website SMTP stops Feather Forms from changing unrelated WordPress mail. Sites with an existing SMTP plugin should leave Feather Forms on **WordPress default / another mail plugin** unless they deliberately move delivery into these profiles.
 
 An optional public HTTPS webhook receives `form.submitted` JSON. Private-network destinations and redirects are disallowed. Set a signing secret; verify `X-Noesis-Signature: sha256=<HMAC-SHA256 of the raw body>`. `X-Noesis-Delivery` is the stable job ID: receivers should deduplicate retries. Webhook payloads contain enquiry answers, so use an endpoint you control and appropriate data handling. WordPress cron drives retries and retention; use a server cron for reliable background processing on low-traffic sites.
 
@@ -147,7 +163,7 @@ No payments, electronic signatures, arbitrary script execution or undocumented t
 
 The Noesis source watcher copies this plugin atomically into the local Docker container, without reseeding content. Production updates use SSH and preserve the live database. Back up before activation/schema updates.
 
-Local checks: `scripts/test-forms-cache.php`, `scripts/test-forms-csv-queries.php`, `scripts/test-email-editor.mjs`, `scripts/test-form-emails.php`, `scripts/test-form-emails.py`, `scripts/test-forms.php`, `scripts/test-forms-http.py`, `scripts/test-forms-security.php`, `scripts/test-forms-hubspot.php`, `scripts/test-forms-ui.mjs`, `scripts/test-forms-concurrency.py`, and `scripts/check-contact.py`. `scripts/test-forms.php` prepares private test credentials and a QA form; copy its `/tmp` fixtures from Docker into `.local/` before HTTP/DOM checks. Test scripts guard against production use. Revoke temporary Application Passwords and archive the QA form afterwards. DOM tests need local build-only jsdom; browser checks are separate. Never weaken production CAPTCHA to run QA.
+Local checks: `scripts/test-forms-cache.php`, `scripts/test-forms-csv-queries.php`, `scripts/test-email-editor.mjs`, `scripts/test-form-emails.php`, `scripts/test-form-emails.py`, `scripts/test-forms.php`, `scripts/test-forms-http.py`, `scripts/test-forms-security.php`, `scripts/test-forms-hubspot.php`, `scripts/test-forms-migration.php`, `scripts/test-forms-real-migration.php`, `scripts/test-forms-gravity-migration.php`, `scripts/test-forms-smtp.php`, `scripts/test-forms-ui.mjs`, `scripts/test-forms-concurrency.py`, and `scripts/check-contact.py`. The real migration scripts are local-only and require the corresponding source plugins to be installed; they create and remove uniquely marked source forms, source enquiries and imported drafts. `scripts/test-forms.php` prepares private test credentials and a QA form; copy its `/tmp` fixtures from Docker into `.local/` before HTTP/DOM checks. Test scripts guard against production use. Revoke temporary Application Passwords and archive the QA form afterwards. DOM tests need local build-only jsdom; browser checks are separate. Never weaken production CAPTCHA to run QA.
 
 Authored assets are `assets/forms.js`, `admin.js`, `block.js`, `forms.css`, `forms-base.css` and `admin.css`. The installable package includes `package.json`, its lockfile and `build.mjs`. Run `npm ci --ignore-scripts` then `npm run build` in the plugin directory to generate the `.min` files. In this website workspace, `node scripts/build-forms.mjs` also builds them. The watcher performs this automatically; edit source files, never generated bundles. CSS tools and Terser are build-only dependencies. For DOM unit checks install jsdom under `.local/form-tools` with `npm install --prefix .local/form-tools jsdom`; those packages are never deployed.
 

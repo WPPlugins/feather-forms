@@ -607,7 +607,7 @@ function maintenance(): void
         }
         $ids = $wpdb->get_col(
             $wpdb->prepare(
-                "SELECT id FROM %i WHERE form_id=%d AND created_at<%s AND legacy_post_id IS NULL LIMIT 200",
+                "SELECT id FROM %i WHERE form_id=%d AND created_at<%s AND legacy_post_id IS NULL AND notification_status<>'imported' LIMIT 200",
                 table("entries"),
                 $form["id"],
                 gmdate("Y-m-d H:i:s", time() - $days * DAY_IN_SECONDS),

@@ -1,6 +1,19 @@
 (() => {
   "use strict";
   let captchaAPI;
+  function randomToken() {
+    if (typeof crypto !== "undefined") {
+      if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+      if (typeof crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) =>
+          byte.toString(16).padStart(2, "0"),
+        ).join("");
+      }
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
   function loadCaptcha(key) {
     if (window.grecaptcha?.execute) return Promise.resolve(window.grecaptcha);
     if (captchaAPI) return captchaAPI;
@@ -408,12 +421,12 @@
         label.className = config.frameworkClasses?.label || "";
         input.dataset.column = c.id;
         input.maxLength = 500;
-        input.name = `fields[${f.id}][${crypto.randomUUID()}][${c.id}]`;
+        input.name = `fields[${f.id}][${randomToken()}][${c.id}]`;
         label.append(input);
         cells.append(label);
       });
       // The entire row shares one key, so columns stay together in submitted data.
-      const rowKey = crypto.randomUUID();
+      const rowKey = randomToken();
       cells
         .querySelectorAll("input")
         .forEach(

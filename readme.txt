@@ -2,9 +2,9 @@
 Contributors: noesispixelart
 Tags: forms, contact form, form builder, conditional logic, leads
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,8 @@ A visual form builder with multi-page forms, conditional fields, custom email te
 == Description ==
 
 Build forms with drag-and-drop fields, multiple pages and conditional logic. Manage enquiries in dedicated database tables, export CSV or JSON and sync leads through an authenticated REST API.
+
+The Import & migrate screen discovers Contact Form 7, Gravity Forms, WPForms and Fluent Forms, previews editable field mappings and imports form definitions as drafts. Historical enquiries can be copied from Gravity Forms, WPForms Pro, Fluent Forms, Flamingo or Contact Form CFDB7 in resumable batches. WPForms Lite does not store local historical entries, so Lite supports form-definition import only. Source records remain unchanged and repeat imports skip enquiries already copied.
 
 The email editor includes Visual and HTML editing, personalisation, an automatically populated submitted-fields table, mobile and desktop previews and sample test emails. Notifications include a plain-text alternative.
 
@@ -80,6 +82,7 @@ Before updating, back up the website's database and files. Deactivating the plug
 3. Design admin notifications and visitor confirmations with a visual editor, automatic submitted-fields table and live preview.
 4. Search, filter, star and export enquiries from a dedicated inbox backed by private database tables.
 5. Connect HubSpot CRM, configure reCAPTCHA v3 and give third-party apps scoped, authenticated lead access through the REST API.
+6. Import existing forms and historical enquiries with a field-mapping review and progress report.
 
 == Frequently asked questions ==
 
@@ -96,6 +99,13 @@ No. It includes its own form styles and uses WordPress's native block editor and
 Open a form, choose Email editor, then select Admin notification or Visitor confirmation. The website name and attribution message are editable under Branding & footer.
 
 == Changelog ==
+
+= 1.3.0 =
+* Added one-click, resumable migration for Contact Form 7, Gravity Forms, WPForms and Fluent Forms.
+* Added independent Feather Forms and website-wide SMTP profiles with write-only credentials and guided test delivery.
+* Added Flamingo and Contact Form CFDB7 enquiry import for Contact Form 7 sites.
+* Added editable field mapping, source-store selection, duplicate protection and import reporting.
+* Preserve historical timestamps and available read, spam and starred states without sending notifications or integrations.
 
 = 1.2.0 =
 * Added optional, per-form HubSpot CRM contact sync with secure token handling, field mapping and queued retries.

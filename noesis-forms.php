@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Feather Forms by NOESIS
  * Description: Visual form builder, accessible multi-page forms and a private, table-based enquiry inbox.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires at least: 6.5
  * Requires PHP: 8.2
  * Author: Govind Prajapati
@@ -15,7 +15,7 @@
  */
 namespace Noesis\Forms;
 defined("ABSPATH") || exit();
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const DB_VERSION = "1.0.0";
 const FILE = __FILE__;
 foreach (
@@ -23,10 +23,12 @@ foreach (
         "database",
         "schema",
         "frameworks",
+        "smtp",
         "emails",
         "delivery",
         "submission",
         "render",
+        "importers",
         "admin",
         "leads-api",
     ]
@@ -47,6 +49,7 @@ add_action("plugins_loaded", static function () {
 });
 add_action("init", __NAMESPACE__ . '\\register_embed');
 add_action("rest_api_init", __NAMESPACE__ . '\\register_routes');
+add_action("rest_api_init", __NAMESPACE__ . '\\register_import_routes');
 add_action("admin_menu", __NAMESPACE__ . "\\admin_menu");
 add_action("admin_enqueue_scripts", __NAMESPACE__ . "\\admin_assets");
 add_action("noesis_forms_jobs", __NAMESPACE__ . '\\run_jobs');
@@ -69,6 +72,8 @@ add_filter(
 );
 add_action("rest_api_init", __NAMESPACE__ . '\\register_leads_api');
 add_action("rest_api_init", __NAMESPACE__ . '\\register_email_routes');
+add_action("rest_api_init", __NAMESPACE__ . '\\register_smtp_routes');
+add_action("phpmailer_init", __NAMESPACE__ . '\\configure_smtp_mailer', 100);
 add_action("show_user_profile", __NAMESPACE__ . "\\scope_profile");
 add_action("edit_user_profile", __NAMESPACE__ . "\\scope_profile");
 add_action("personal_options_update", __NAMESPACE__ . "\\save_scope_profile");
@@ -121,6 +126,9 @@ function settings(): array
             "site_key" => "",
             "secret_key" => "",
             "hubspot_token" => "",
+            "smtp_feather_mode" => "wordpress",
+            "smtp_form" => smtp_profile_defaults(),
+            "smtp_site" => smtp_profile_defaults(),
             "rate_limit" => 6,
         ],
         (array) get_option("noesis_forms_settings", []),

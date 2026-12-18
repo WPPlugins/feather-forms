@@ -37,6 +37,14 @@ function admin_menu(): void
         "noesis-forms-settings",
         __NAMESPACE__ . "\\admin_page",
     );
+    add_submenu_page(
+        "noesis-forms",
+        "Import forms and enquiries",
+        "Import & migrate",
+        "manage_noesis_forms",
+        "noesis-forms-migrate",
+        __NAMESPACE__ . "\\admin_page",
+    );
     // Existing bookmarked post screens remain available only to administrators;
     // all new enquiries are managed in the table-based inbox.
     remove_menu_page("edit.php?post_type=enquiry");
@@ -55,7 +63,7 @@ function admin_assets(string $hook): void
     if (
         !in_array(
             $page,
-            ["noesis-forms", "noesis-forms-entries", "noesis-forms-settings"],
+            ["noesis-forms", "noesis-forms-entries", "noesis-forms-settings", "noesis-forms-migrate"],
             true,
         )
     ) {
@@ -95,7 +103,7 @@ function admin_assets(string $hook): void
             ? "entries"
             : ($page === "noesis-forms-settings"
                 ? "settings"
-                : "forms");
+                : ($page === "noesis-forms-migrate" ? "migration" : "forms"));
     wp_add_inline_script(
         "noesis-forms-admin",
         "window.NF_ADMIN=" .
@@ -487,6 +495,46 @@ function register_routes(): void
                 substr(scalar($data["hubspot_token"]), 0, 500),
             );
         }
+        $mode = scalar($data["smtp_feather_mode"] ?? "wordpress");
+        $old["smtp_feather_mode"] = in_array(
+            $mode,
+            ["wordpress", "form", "site"],
+            true,
+        )
+            ? $mode
+            : "wordpress";
+        foreach (["smtp_form", "smtp_site"] as $profile_key) {
+            $previous = smtp_profile($old, $profile_key);
+            $incoming = is_array($data[$profile_key] ?? null)
+                ? $data[$profile_key]
+                : [];
+            $profile = clean_smtp_profile($incoming, $previous);
+            if ($error = validate_smtp_profile(
+                $profile,
+                $profile_key === "smtp_form"
+                    ? "Feather Forms SMTP"
+                    : "Website SMTP",
+            )) {
+                return $error;
+            }
+            $old[$profile_key] = $profile;
+        }
+        if (
+            $old["smtp_feather_mode"] === "form" &&
+            empty($old["smtp_form"]["enabled"])
+        ) {
+            return problem(
+                "Enable Feather Forms SMTP before selecting it for form email.",
+            );
+        }
+        if (
+            $old["smtp_feather_mode"] === "site" &&
+            empty($old["smtp_site"]["enabled"])
+        ) {
+            return problem(
+                "Enable Website SMTP before selecting it for form email.",
+            );
+        }
         update_option("noesis_forms_settings", $old, false);
         if (
             isset($data["contact_id"]) &&
@@ -530,6 +578,12 @@ function safe_settings(): array
     unset($s["secret_key"], $s["hubspot_token"]);
     $s["hubspot_token"] = "";
     $s["hubspot_clear_token"] = false;
+    $s["smtp_form"] = public_smtp_profile(
+        smtp_profile($s, "smtp_form"),
+    );
+    $s["smtp_site"] = public_smtp_profile(
+        smtp_profile($s, "smtp_site"),
+    );
     $s["site_key"] = $c["site_key"];
     $s["secret_set"] = (bool) $c["secret"];
     $s["captcha_locked"] =
